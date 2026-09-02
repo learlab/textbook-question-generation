@@ -272,37 +272,7 @@ decimals) that will limit how many rows the augmentations actually reach.
 ### Known rough edges
 
 - **The authentic test set may not be representative.** It covers only a
-  handful of volumes and was not drawn as a random sample of real student
-  responses. `4.1` reports it after the MultiRC test numbers, with that caveat
+  handful of volumes. `4.1` reports it after the MultiRC test numbers, with that caveat
   written into the cell. Don't reach for it as the definitive result just
   because the data is "authentic" — we have no basis for calling it more
   meaningful than the MultiRC numbers, and it may be less so.
-- **Data files are versioned by filename suffix** (`-v2`, `-v3`) rather than
-  anything systematic. Check the notebook that writes a file to know what is
-  actually in it.
-- **`5.3` deliberately loads two superseded checkpoints.** That is not a bug —
-  it compares the no-reference and with-reference input formats, which needs
-  the checkpoints trained in each. Leave it alone.
-
-### Recently resolved
-
-Kept here because the history explains some of what you'll see in the outputs:
-
-- **`5.1` evaluated a superseded checkpoint.** It was the evaluation notebook
-  for the earlier generation and was never updated when `4.1` switched to
-  MultiRC-only training. Now points at the current model.
-- **`5.1` fit its rounding thresholds on the test set** and reported metrics on
-  that same set, which flattered the custom-threshold numbers. It now fits on
-  the dev split — which the notebook was already predicting and discarding —
-  and scores on test. The old stored numbers were QWK 0.6564 / Spearman 0.6402
-  custom vs QWK 0.5145 / Spearman 0.5986 standard; expect that gap to narrow
-  once you re-run.
-- **`4.1` built an `authentic_test` split and never evaluated it.** It now
-  does, after the MultiRC test results.
-- **`cri_annotations-v2.csv` was byte-identical to `cri_annotations.csv`**, and
-  `cri_annotations_v2.hf` identical to `cri_annotations.hf` — the October
-  re-run of `1.5` reproduced the September output exactly. The duplicates are
-  deleted and `1.5` now writes the canonical names.
-- **`authentic_train_data_v2.csv` never existed**; the line writing it in `1.6`
-  was commented out. Under the current design authentic data is only ever a
-  test set, so there is nothing to write. The comment now says so.
