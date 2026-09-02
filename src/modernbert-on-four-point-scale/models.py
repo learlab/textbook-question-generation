@@ -1,10 +1,33 @@
-import os
+"""Thin wrappers around the scoring models, so notebooks can compare them
+through one interface.
+
+Each class takes a `ModelInput` and returns a score. Bleurt and Mpnet are
+binary (0.0 / 1.0); the ModernBERT classes are regression heads that return a
+raw float on the 1-4 scale (see 5.1-find-thresholds.ipynb for turning those
+floats into discrete 1-4 scores).
+
+Model checkpoints live in the repo's `results/` directory. Paths are resolved
+relative to THIS file, so they work no matter which directory a notebook or
+script is started from.
+"""
+
 from dataclasses import dataclass
-from transformers import pipeline, AutoTokenizer
+from pathlib import Path
+
+from transformers import AutoTokenizer, pipeline
+
+# results/ at the repo root, two levels up from src/modernbert-on-four-point-scale/
+RESULTS_DIR = Path(__file__).resolve().parents[2] / "results"
 
 bleurt_model = "vaiibhavgupta/finetuned-bleurt-large"
 mpnet_model = "lear-lab/short-answer-classification"
-modernbert_model = "/home/jovyan/active-projects/itell-question-generation/results/modernbert_authentic_multirc"
+
+# Trained by 4.1-train-modernbert.ipynb. Other checkpoints in results/:
+#   modernbert_authentic_multirc                          (no reference answer)
+#   modernbert_authentic_multirc_with_reference           (+ reference answer)
+#   modernbert_authentic_multirc_with_reference_with_label (+ reference and label)
+modernbert_model = str(RESULTS_DIR / "modernbert_multirc_reading_engagement")
+
 bleurt_threshold = 0.7
 
 
@@ -65,6 +88,8 @@ class Mpnet:
 
 
 class ModernBERT:
+    """Scores passage + question + student response (no reference answer)."""
+
     tokenizer_name = "answerdotai/ModernBERT-base"
 
     def __init__(self, name_or_path=modernbert_model):
@@ -86,6 +111,9 @@ class ModernBERT:
 
 
 class ModernBERT_v2:
+    """Adds the reference answer to the input, using the same labelled prompt
+    format as training (4.1-train-modernbert.ipynb). This is the current model."""
+
     tokenizer_name = "answerdotai/ModernBERT-base"
 
     def __init__(self, name_or_path=modernbert_model):

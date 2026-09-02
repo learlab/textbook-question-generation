@@ -1,0 +1,40 @@
+# Packages needed on top of a clone of the JupyterHub `base` environment.
+#
+#   conda create -n hf --clone base --yes
+#   conda activate hf
+#   pip install -r requirements.txt
+#
+# See README.md for the full setup, including the conda-forge step that augly
+# needs.
+#
+# DO NOT add torch here. `base` already ships a CUDA-enabled build
+# (2.8.0+cu128) and reinstalling it through pip is the most common way to end
+# up with a torch that cannot see the GPU.
+#
+# Versions in comments are what this pipeline was last known to run on.
+
+# --- core modelling ---
+transformers>=4.50          # 4.57.6
+datasets>=3.0               # 3.3.2 (4.1.1 also works)
+accelerate>=1.0             # 1.4.0
+huggingface_hub>=0.30       # 0.36.2
+optuna>=4.0                 # 4.5.0
+
+# scikit-learn 1.4 first shipped root_mean_squared_error, which 4.1 and 5.1
+# both call. `base` currently has 1.3.1, so this upgrade is REQUIRED.
+scikit-learn>=1.4           # 1.8.0
+
+# --- LLM pseudo-labelling and augmentation (stages 1.3, 2.1, 3.2) ---
+openai>=1.50                # 1.100.2
+python-dotenv>=1.0          # 1.0.1
+jinja2>=3.1                 # 3.1.2
+
+# --- data augmentation (stage 3.2 only) ---
+augly[text]                 # needs python-magic from conda-forge first
+num2words
+rapidfuzz>=3.0              # 3.13.0
+python-dateutil>=2.8        # 2.8.2
+
+# --- data sources ---
+supabase>=2.0               # 2.22.0  (5.4)
+openpyxl>=3.1               # 3.1.2   (1.5 reads the annotator sheet as xlsx)

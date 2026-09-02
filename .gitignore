@@ -6,3 +6,4 @@ results/
 bin/
 logs/
 __pycache__
+.ruff_cache/

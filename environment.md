@@ -1,14 +1,31 @@
-# Requirements for peft training (LORA, 8-bit quantization, etc.)
+# Environments
 
-`conda create -n peft ipykernel ipywidgets python=3.10 --yes`  
-Always add ipykernel and ipywidgets to your environments.
+Python environments on the JupyterHub server are **per-account**. This repo
+lives in a shared folder, but the environments used to run it do not — each
+person builds their own.
 
-`conda activate peft`
+Follow the lab's standard setup:
+<https://github.com/learlab/development-server/wiki/Using-JupyterHub#virtual-environments-in-python>
 
-`conda install pytorch torchvision torchaudio pytorch-cuda=11.8 -c pytorch -c nvidia`  
-This installs multiple libcudarts. Which makes bitsandbytes unhappy, but this is also their recommended way of installing CUDA. I couldn't find a solution.
-`UserWarning: Found duplicate ['libcudart.so', 'libcudart.so.11.0', 'libcudart.so.12.0'] files: {PosixPath('/home/jovyan/conda_envs/peft/lib/libcudart.so'), PosixPath('/home/jovyan/conda_envs/peft/lib/libcudart.so.11.0')}`
+The short version:
 
-`conda install transformers datasets scikit-learn -c huggingface --yes`
+```bash
+conda create -n MY_ENV --clone base --yes   # --clone base gets CUDA torch + ipykernel
+conda activate MY_ENV
+```
 
-`pip install peft wandb bitsandbytes sentencepiece`
+Always include `ipykernel`, or the environment won't appear in the JupyterLab
+kernel list. Anything installed into `base` itself is wiped when your session
+restarts.
+
+## Per-project requirements
+
+Each active project directory carries its own `requirements.txt` and setup
+instructions in its `README.md`. Start there rather than here.
+
+**Current work:** [`src/modernbert-on-four-point-scale/`](src/modernbert-on-four-point-scale/README.md)
+— training ModernBERT to score constructed responses on a 1-4 scale.
+
+Other directories under `src/` (`bleurt/`, `mpnet/`, `decoder-models/`,
+`ingest-data/`, `modernbert-on-multirc/`) are earlier lines of work, kept for
+reference. They have no environment files and are not maintained.
