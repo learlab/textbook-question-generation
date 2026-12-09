@@ -165,6 +165,7 @@ column (`misspelled`, `paraphrased`, `capitalization_change`,
 | Notebook | Reads | Writes |
 |---|---|---|
 | `4.1-train-modernbert` | `data/multirc-data-w-gpt5-scores-v3.csv`, `data/authentic_test_data_v2.csv` | `results/modernbert_multirc_reading_engagement` |
+| `4.2-train-downsampled-weighted` | same inputs as `4.1` (no augmented data) | `results/modernbert_multirc_downsampled_weighted` |
 
 Fine-tunes `answerdotai/ModernBERT-base` with a single regression head
 (`num_labels=1`), 20-trial Optuna search over learning rate and weight decay,
@@ -176,6 +177,19 @@ The input string format matters and must match at inference time:
 ```
 Passage: {passage}\n\n\nQuestion: {question}\n\n\nReference Answer: {answer}\n\n\nStudent Response: {response}
 ```
+
+`train_4_2.py` is the same run as a script, for detaching from the browser
+(`nohup python -u train_4_2.py > ../../logs/train_4_2.log 2>&1 &`). Check on
+it from any terminal with `python train_4_2.py --status` or
+`tail -f ../../logs/train_4_2.log`; `--resume` picks up from the last epoch
+checkpoint if the process dies. The script's docstring has the full recipe.
+
+`4.2` is the **simple-fix baseline** for the class imbalance: it downsamples
+`score == 1` in train to the `score == 3` count and trains with a per-class
+weighted MSE (`1/sqrt(freq)`, normalised to mean 1), using `4.1`'s best
+hyperparameters with no search. It ends by scoring the `4.1` checkpoint on the
+same test sets, so the comparison table is in one place. The augmented run has
+to beat this, not just `4.1`.
 
 To train on augmented data, point `multirc_path` at
 `data/multirc-data-augmented.csv` — but **only augment the train split**,
@@ -254,10 +268,16 @@ and the evaluation harness (stage 5).
 
 **In progress:** augmentation. Concretely, the next steps in `3.2`:
 
-1. Run the LLM paraphrase cells. The batch-submission cell is marked
-   `# (haven't run this code yet)`. Sample first and check cost before
-   submitting `score == 4` and `score == 2` rows in full.
-2. Retrieve the batches and run the final cell to write
+1. Run the 20-row sync test cell in `3.2`, then the LLM-judge cell after it.
+   The judge re-scores each original and paraphrase with the `2.1` rubric prompt
+   and flags pairs where the rewrite moved the score. Share the `-judged.csv`
+   in Slack; humans review only the flagged rows. If `shorter` or
+   `informal_grammar` drop many 4s to 3s, adjust the paraphrase prompts before
+   submitting batches (the rubric defines a 4 partly by cohesive presentation).
+2. Submit the four batches (~10k requests, gpt-4o-mini, well under $2 at batch
+   pricing). Copy the printed batch IDs into the retrieve cell straight away;
+   they are lost on kernel restart. Retrieve after up to 24h; the retrieve
+   cell also judges a 100-pair sample. Then run the final cell to write
    `data/multirc-data-augmented.csv`. **This file does not exist yet**, so
    `3.4-smoke-test-training` cannot run until you do.
 3. Run `3.4` as a smoke test — loss should fall over 3 epochs and QWK /
@@ -265,9 +285,15 @@ and the evaluation harness (stage 5).
 4. If that looks right, retrain properly with `4.1` and compare against the
    baseline in the benchmark table above.
 
-Worth reading `3.3` before step 1 — it documents real gaps in the current
-regexes (abbreviated months like "Feb 17", ordinals like "17th", numeric dates,
-decimals) that will limit how many rows the augmentations actually reach.
+`3.2` only augments the **train** split: dev and test rows are carried through
+the augmented CSV unchanged, and the save cell asserts this. `3.4` likewise
+samples train only and splits by `answer_id`, so an original and its augmented
+copies never straddle train/dev.
+
+`3.3` documents the regex coverage gaps. Abbreviated months ("Feb 17"),
+ordinals ("17th") and leading dollar amounts ("$5") are now handled in `3.2`;
+numeric dates ("10/29/1929", mostly "9/11" false positives) and decimals (3
+rows) are deliberately not.
 
 ### Known rough edges
 
