@@ -81,26 +81,43 @@ therefore from the epoch-1 checkpoint.
 
 ## Using it
 
-```python
-from transformers import pipeline
+Production calls the model through `AnswerPipeline` in the iTELL API. The
+essentials:
 
-clf = pipeline(
+```python
+from transformers import AutoTokenizer, pipeline
+
+classifier = pipeline(
     "text-classification",
     model="lear-lab/modernbert_authentic_multirc",
-    tokenizer="answerdotai/ModernBERT-base",   # the Hub repo has no tokenizer files
-    function_to_apply="none",
+    revision="571d634a6019f7524b7beacb833f3f708f7ce514",   # pinned
+    tokenizer=AutoTokenizer.from_pretrained("answerdotai/ModernBERT-base"),
 )
-raw = clf(input_str)[0]["score"]   # a float, roughly 1-4
+input_str = "\n\n\n".join([
+    f"Passage: {chunk_text}",
+    f"Question: {question}",
+    f"Reference Answer: {reference}",
+    f"Student Response: {candidate}",
+])
+raw = classifier(input_str, function_to_apply="none")[0]["score"]   # float, roughly 1-4
 ```
 
-**The Hub repo contains no tokenizer.** It holds only `config.json` and
-`model.safetensors`, so load the tokenizer from `answerdotai/ModernBERT-base`.
+Four details in this call matter. Copy them if you call the model anywhere else:
 
-**Pass `function_to_apply="none"`.** The config does not set
-`problem_type="regression"`. With one output and no problem type, the
-`text-classification` pipeline applies a sigmoid by default and returns values
-in (0, 1), and the cutpoints below never match. The wrappers in `models.py` and
-the pipeline call in `5.1` currently leave this argument out.
+- **The revision is pinned.** Uploading a retrained model to the Hub repo does
+  not change production. Bumping `model_revision` is the deploy step.
+- **The tokenizer is loaded separately**, from `answerdotai/ModernBERT-base`.
+  The Hub repo has no tokenizer files, and `pipeline()` would otherwise forward
+  `revision` to the tokenizer repo, where that commit does not exist.
+- **`function_to_apply="none"` is required.** The config does not set
+  `problem_type="regression"`, so with one output the pipeline applies a
+  sigmoid by default and returns values in (0, 1). The wrappers in `models.py`
+  and the pipeline call in `5.1` currently leave this argument out.
+- **There is no truncation**, which matches training (`train_4_3.py` tokenizes
+  without `max_length`).
+
+`AnswerPipeline` returns the **raw float**. The conversion to 1-4 happens
+downstream of it.
 
 ### Raw score → 1-4
 
@@ -172,11 +189,10 @@ to ship before re-running it.
 
 ## Rolling back
 
-To serve an earlier model, pin a revision rather than re-uploading:
+Production pins a Hub revision, so rolling back and rolling forward both mean
+changing `AnswerPipeline.model_revision`. Re-uploading to the Hub has no
+effect until the pin changes. To deploy a new model, push it, then bump the pin
+to the new full commit hash.
 
-```python
-pipeline(..., model="lear-lab/modernbert_authentic_multirc", revision="42201b3")
-```
-
-If you roll back to `42201b3` (4.1), switch its cutpoints too:
-`[1.297, 2.312, 3.297]`.
+If you roll back to `42201b3` (4.1), switch the downstream cutpoints too. That
+model's cutpoints are `[1.297, 2.312, 3.297]`.
