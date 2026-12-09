@@ -8,6 +8,10 @@ The model reads a passage, a question, a reference answer and a student
 response, and predicts a single float. `5.1-find-thresholds.ipynb` turns that
 float into a discrete 1-4 score.
 
+**Deployed model:** the 4.3 augmented + weighted run (`results/modernbert_augmented_weighted`),
+on the Hub as `lear-lab/modernbert_authentic_multirc`. See **[DEPLOYED.md](DEPLOYED.md)**
+for what it is, how to call it, and its cutpoints.
+
 **Current focus:** data augmentation (the `3.x` notebooks) to correct class
 imbalance in the training data. See [Where things stand](#where-things-stand).
 
@@ -215,7 +219,7 @@ Benchmarks to beat, on the human-scored test set (Spearman's r):
 
 | Notebook | Purpose |
 |---|---|
-| `6.1-push-to-hub` | Pushes to `lear-lab/modernbert_authentic_multirc` on the HuggingFace Hub. |
+| `6.1-push-to-hub` | Pushes to `lear-lab/modernbert_authentic_multirc` on the HuggingFace Hub. Still points at the 4.1 checkpoint; see [DEPLOYED.md](DEPLOYED.md). |
 
 ---
 
@@ -241,7 +245,10 @@ Checkpoints in `results/`:
 
 | Directory | Generation | Input format |
 |---|---|---|
-| `modernbert_multirc_reading_engagement` | **current** (Oct 19) | passage + question + reference + response |
+| `modernbert_augmented_weighted` | **deployed** (2026-10-06, 4.3) | passage + question + reference + response |
+| `modernbert_augmented_plain` | 4.3 plain-loss variant (2026-10-06) | passage + question + reference + response |
+| `modernbert_multirc_downsampled_weighted` | 4.2 (2026-09-17) | passage + question + reference + response |
+| `modernbert_multirc_reading_engagement` | 4.1 baseline, previously deployed (2025-10-19) | passage + question + reference + response |
 | `modernbert_authentic_multirc_with_reference_with_label` | old (Oct 12) | passage + question + reference + response |
 | `modernbert_authentic_multirc_with_reference` | old (Sep 9) | passage + question + reference + response |
 | `modernbert_authentic_multirc` | old (Aug 22) | passage + question + response (no reference) |
@@ -256,8 +263,10 @@ no-reference checkpoint to exercise the `ModernBERT` v1 code path.
 `modernbert_multirc_reading_engagement` is a different experiment, not just a
 newer run. It is trained on **MultiRC only** (21,785 rows) with Optuna-tuned
 hyperparameters, holding the authentic data out entirely as a test set. The
-name is a leftover and doesn't mean anything — it is the model `4.1` writes,
+name is a leftover and doesn't mean anything. It is the model `4.1` writes,
 `5.1`/`5.2`/`5.4` evaluate, and `6.1` ships.
+It was the deployed model until the 4.3 augmented + weighted model replaced it
+on 2026-10-26, and the `5.x` notebooks and `models.py` still default to it.
 
 ---
 

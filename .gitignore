@@ -1,5 +1,7 @@
 src/__*
 **/.env
+**/.env.*
+!**/.env.example
 data/
 **/*.ipynb_checkpoints/
 results/
